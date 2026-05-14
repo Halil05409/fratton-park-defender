@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Fratton Park Defender – PFC Cyber Security</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════ VARIABLES ═══════════════════════════ */
+:root {
+  --navy:       #00135E;
+  --navy-dark:  #000c3e;
+  --navy-mid:   #001880;
+  --white:      #FFFFFF;
+  --red:        #D0021B;
+  --red-dark:   #8a0011;
+  --green:      #00C853;
+  --green-dark: #007a33;
+  --gold:       #FFD700;
+  --gold-dark:  #C8960C;
+  --yellow:     #FFC107;
+  --glass:      rgba(255,255,255,0.06);
+  --glass-b:    rgba(255,255,255,0.14);
+  --fh:         'Bebas Neue', cursive;
+  --fb:         'Rajdhani', sans-serif;
+}
+
+/* ═══════════════ RESET & BASE ═══════════════ */
+*, *::before, *::after {
+  margin:0; padding:0; box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+html, body {
+  font-family:var(--fb);
+  background:var(--navy-dark);
+  color:var(--white);
+  min-height:100vh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* Stadium stripe texture */
+body::before {
+  content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(0,32,130,.14) 40px,rgba(0,32,130,.14) 80px),
+    radial-gradient(ellipse 140% 90% at 50% 110%,#001880 0%,#00135E 45%,#000c3e 100%);
+}
+/* Floodlight glow */
+body::after {
+  content:''; position:fixed; top:-50%; left:50%; transform:translateX(-50%);
+  width:200%; height:110%; z-index:0; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.05) 0%,transparent 60%);
+}
+
+/* ═══════════════ APP SHELL ═══════════════ */
+#app {
+  position:relative; z-index:1;
+  display:flex; flex-direction:column; align-items:center;
+  min-height:100vh;
+}
+.screen {
+  display:none; width:100%; max-width:480px; min-height:100vh;
+  flex-direction:column; align-items:center;
+}
+.screen.active { display:flex; }
+
+/* ═══════════════ HEADER ═══════════════ */
+.hdr {
+  width:100%; display:flex; align-items:center; justify-content:space-between;
+  padding:12px 18px;
+  background:rgba(0,0,0,.45);
+  border-bottom:2px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  position:sticky; top:0; z-index:20;
+}
+.hdr-brand { display:flex; align-items:center; gap:10px; }
+.hdr-crest { width:34px; height:34px; flex-shrink:0; }
+.hdr-text { font-family:var(--fh); font-size:1.2rem; letter-spacing:1px; line-height:1; }
+.hdr-text small {
+  display:block; font-family:var(--fb); font-size:.58rem; font-weight:700;
+  letter-spacing:3px; color:rgba(255,255,255,.45); text-transform:uppercase;
+}
+.hdr-right { display:flex; align-items:center; gap:10px; }
+
+/* Lives */
+.lives-row { display:flex; gap:3px; align-items:center; }
+.life-icon { font-size:1.1rem; transition:all .3s; }
+.life-icon.lost { opacity:.22; filter:grayscale(1); transform:scale(.8); }
+
+/* Score chip */
+.score-chip {
+  background:var(--navy-mid); border:1.5px solid rgba(255,255,255,.18);
+  border-radius:8px; padding:4px 10px; text-align:center; min-width:56px;
+}
+.score-chip .sv { font-family:var(--fh); font-size:1.4rem; line-height:1; color:var(--gold); }
+.score-chip .sl { font-size:.53rem; font-weight:700; letter-spacing:2px; color:rgba(255,255,255,.38); text-transform:uppercase; }
+
+/* ═══════════════ PROGRESS ═══════════════ */
+.prog-wrap { width:100%; height:5px; background:rgba(255,255,255,.07); }
+.prog-bar {
+  height:100%; transition:width .5s ease;
+  background:linear-gradient(90deg,#00135E,#fff 60%,#00135E);
+  background-size:200% 100%;
+  animation:shimmer 2.5s linear infinite;
+}
+@keyframes shimmer { 0%{background-position:0%} 100%{background-position:200%} }
+
+/* ═══════════════ WELCOME ═══════════════ */
+#screen-welcome { justify-content:center; padding:40px 18px 32px; gap:0; }
+
+.wlc-crest { width:100px; height:100px; margin:0 auto 20px; animation:float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+.wlc-title {
+  font-family:var(--fh); font-size:2.65rem; text-align:center;
+  line-height:1; letter-spacing:2px; margin-bottom:2px;
+}
+.wlc-sub {
+  font-family:var(--fh); font-size:1rem; letter-spacing:5px;
+  color:var(--gold); text-align:center; margin-bottom:24px;
+}
+.info-card {
+  width:100%; background:var(--glass); border:1.5px solid var(--glass-b);
+  border-radius:16px; padding:18px 20px; margin-bottom:14px;
+  backdrop-filter:blur(8px);
+}
+.info-card h3 {
+  font-family:var(--fh); font-size:.9rem; letter-spacing:3px;
+  color:var(--gold); margin-bottom:10px;
+}
+.info-card p { font-size:.92rem; line-height:1.55; color:rgba(255,255,255,.78); font-weight:500; }
+.rule { display:flex; align-items:flex-start; gap:10px; margin-top:10px; }
+.pill {
+  flex-shrink:0; font-family:var(--fh); font-size:.68rem; letter-spacing:1px;
+  padding:3px 9px; border-radius:20px; white-space:nowrap;
+}
+/* High-contrast outlines for colour-blindness accessibility */
+.pill-r { background:var(--red); color:#fff; outline:2px solid rgba(255,255,255,.4); }
+.pill-g { background:var(--green); color:#001a00; outline:2px solid rgba(0,0,0,.25); }
+.rule p { font-size:.83rem; color:rgba(255,255,255,.62); line-height:1.4; }
+
+.life-info {
+  display:flex; align-items:center; gap:8px; justify-content:center;
+  background:rgba(255,193,7,.1); border:1px solid rgba(255,193,7,.25);
+  border-radius:10px; padding:10px 14px; margin-bottom:18px; width:100%;
+}
+.life-info span { font-size:.83rem; color:rgba(255,255,255,.7); font-weight:600; }
+
+.btn-kickoff {
+  width:100%; padding:17px; font-family:var(--fh); font-size:1.3rem;
+  letter-spacing:4px; cursor:pointer; border-radius:12px; color:var(--white);
+  background:linear-gradient(135deg,#00135E,#001880 50%,#00135E);
+  border:2.5px solid rgba(255,255,255,.28);
+  outline:none;
+  transition:transform .15s, box-shadow .15s;
+  position:relative; overflow:hidden;
+}
+.btn-kickoff:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.4); }
+.btn-kickoff:active { transform:scale(.98); }
+.btn-kickoff:focus-visible { outline:3px solid white; outline-offset:3px; }
+
+/* ═══════════════ GAME SCREEN ═══════════════ */
+#screen-game { padding-top:0; }
+
+.q-counter {
+  font-family:var(--fh); font-size:.78rem; letter-spacing:4px;
+  color:rgba(255,255,255,.32); text-align:center; padding:12px 0 8px;
+}
+
+/* Scenario card */
+.s-card {
+  width:calc(100% - 32px); margin:0 16px;
+  background:var(--glass); border:1.5px solid var(--glass-b);
+  border-radius:20px; overflow:hidden;
+  box-shadow:0 16px 48px rgba(0,0,0,.45);
+  animation:cardIn .42s cubic-bezier(.22,1,.36,1) both;
+  transition:transform .12s, opacity .12s;
+  user-select:none; cursor:grab; position:relative;
+}
+.s-card:active { cursor:grabbing; }
+@keyframes cardIn { from{opacity:0;transform:translateY(28px) scale(.97)} to{opacity:1;transform:none} }
+
+.card-img {
+  height:175px; position:relative;
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+}
+/* Threat = red tint */
+.card-img.threat { background:linear-gradient(155deg,#1a0005 0%,#3d0010 55%,#1a0005 100%); }
+/* Legit = pitch turf blue-green */
+.card-img.legit  { background:linear-gradient(155deg,#001a40 0%,#003080 55%,#001a40 100%); }
+/* Pitch lines on legit cards */
+.card-img.legit::before {
+  content:''; position:absolute; inset:0;
+  background:
+    repeating-linear-gradient(90deg,transparent,transparent 20px,rgba(255,255,255,.04) 20px,rgba(255,255,255,.04) 21px),
+    repeating-linear-gradient(0deg,transparent,transparent 32px,rgba(255,255,255,.04) 32px,rgba(255,255,255,.04) 33px);
+}
+.card-emoji {
+  font-size:5.5rem; filter:drop-shadow(0 4px 14px rgba(0,0,0,.5));
+  animation:pulse-e 2.5s ease-in-out infinite; position:relative; z-index:1;
+}
+@keyframes pulse-e { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+.swipe-hint {
+  position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+  font-size:.58rem; letter-spacing:3px; font-weight:700;
+  color:rgba(255,255,255,.3); font-family:var(--fh); white-space:nowrap;
+}
+
+/* Swipe direction indicators */
+.swipe-l, .swipe-r {
+  position:absolute; top:50%; transform:translateY(-50%);
+  font-family:var(--fh); font-size:1.5rem; letter-spacing:1.5px;
+  padding:8px 12px; border-radius:10px; opacity:0; transition:opacity .08s;
+  pointer-events:none; z-index:5;
+}
+.swipe-l { left:10px;  background:rgba(208,2,27,.88);  color:#fff; }
+.swipe-r { right:10px; background:rgba(0,200,83,.88); color:#001a00; }
+
+.card-body { padding:16px 18px 20px; }
+.card-type {
+  font-family:var(--fh); font-size:.65rem; letter-spacing:4px;
+  color:var(--gold); margin-bottom:6px; text-transform:uppercase;
+}
+.card-title { font-family:var(--fh); font-size:1.35rem; line-height:1.15; margin-bottom:10px; }
+.card-desc  { font-size:.93rem; line-height:1.55; color:rgba(255,255,255,.78); font-weight:500; margin-bottom:6px; }
+.card-detail{ font-size:.8rem; color:rgba(255,255,255,.4); font-style:italic; line-height:1.4; }
+
+/* Choice buttons – thumb-sized for one-handed mobile use */
+.choices {
+  display:grid; grid-template-columns:1fr 1fr; gap:12px;
+  width:calc(100% - 32px); margin:14px 16px 0; flex-shrink:0;
+}
+.btn-choice {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:4px; padding:20px 10px; border:none; border-radius:16px; cursor:pointer;
+  font-family:var(--fh); letter-spacing:2px;
+  min-height:90px; /* thumb-accessible */
+  position:relative; overflow:hidden;
+  transition:transform .14s, box-shadow .14s;
+  outline:none;
+}
+.btn-choice:focus-visible { outline:3px solid white; outline-offset:3px; }
+/* High-contrast outlines for colour-blindness */
+.btn-r {
+  background:linear-gradient(145deg,#8a0011,var(--red) 50%,#8a0011);
+  color:var(--white);
+  box-shadow:0 4px 18px rgba(208,2,27,.4), inset 0 1px 0 rgba(255,255,255,.15);
+  border:2.5px solid rgba(255,255,255,.35);
+}
+.btn-g {
+  background:linear-gradient(145deg,#007a33,var(--green) 50%,#007a33);
+  color:#001a00;
+  box-shadow:0 4px 18px rgba(0,200,83,.35), inset 0 1px 0 rgba(255,255,255,.2);
+  border:2.5px solid rgba(0,0,0,.3);
+}
+.btn-r:hover { transform:translateY(-3px); box-shadow:0 8px 26px rgba(208,2,27,.58); }
+.btn-g:hover { transform:translateY(-3px); box-shadow:0 8px 26px rgba(0,200,83,.52); }
+.btn-choice:active { transform:scale(.97); }
+
+.btn-icon  { font-size:1.65rem; line-height:1; }
+.btn-lbl   { font-size:.95rem; font-weight:700; }
+.btn-sub   { font-family:var(--fb); font-size:.58rem; font-weight:700; letter-spacing:2.5px; text-transform:uppercase; opacity:.7; }
+/* Shape icons for colour-blind users */
+.btn-r .btn-shape { color:#fff;    font-size:.7rem; letter-spacing:.5px; margin-top:2px; }
+.btn-g .btn-shape { color:#001a00; font-size:.7rem; letter-spacing:.5px; margin-top:2px; }
+
+.swipe-tip {
+  font-size:.62rem; letter-spacing:2px; color:rgba(255,255,255,.22);
+  font-family:var(--fh); text-align:center; padding:8px 0 10px; width:100%;
+}
+
+/* ═══════════════ VAR REVIEW OVERLAY ═══════════════ */
+.var-overlay {
+  position:fixed; inset:0; z-index:100;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:20px; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  animation:fadeIn .25s ease;
+}
+.var-overlay.correct { background:rgba(0,25,10,.9); }
+.var-overlay.wrong   { background:rgba(35,0,6,.92); }
+.var-overlay.hidden  { display:none; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+.var-box {
+  width:100%; max-width:400px;
+  background:rgba(0,0,0,.62); border:1.5px solid rgba(255,255,255,.12);
+  border-radius:22px; padding:24px 22px; text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.65);
+  animation:cardIn .35s cubic-bezier(.22,1,.36,1) both;
+}
+.var-header {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  font-family:var(--fh); font-size:.68rem; letter-spacing:5px;
+  color:rgba(255,255,255,.48); margin-bottom:12px;
+}
+.var-stripe { height:2px; flex:1; background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent); }
+
+.var-icon   { font-size:3.2rem; margin-bottom:8px; }
+.var-result { font-family:var(--fh); font-size:1.85rem; letter-spacing:3px; margin-bottom:6px; }
+.var-result.ok   { color:var(--green); }
+.var-result.fail { color:var(--red); }
+.var-title  { font-family:var(--fh); font-size:1.05rem; letter-spacing:1px; margin-bottom:10px; }
+.var-explain { font-size:.88rem; line-height:1.6; color:rgba(255,255,255,.7); font-weight:500; margin-bottom:16px; }
+
+/* Yellow card warning */
+.yc-flash {
+  display:inline-block; background:var(--yellow); border-radius:4px;
+  width:24px; height:32px; vertical-align:middle; margin:0 5px;
+  box-shadow:0 2px 10px rgba(255,193,7,.6);
+  animation:ycpop .4s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes ycpop { from{transform:scale(0) rotate(-20deg)} to{transform:scale(1) rotate(0)} }
+
+.vr-yc-row { margin-bottom:14px; font-size:.82rem; color:rgba(255,255,255,.68); font-weight:600; }
+
+.btn-next {
+  padding:13px 28px; font-family:var(--fh); font-size:1.02rem; letter-spacing:3px;
+  background:rgba(255,255,255,.1); border:2px solid rgba(255,255,255,.25);
+  border-radius:10px; color:var(--white); cursor:pointer; transition:background .2s;
+  outline:none;
+}
+.btn-next:hover { background:rgba(255,255,255,.18); }
+.btn-next:focus-visible { outline:3px solid white; outline-offset:3px; }
+
+/* ═══════════════ SENT OFF SCREEN ═══════════════ */
+#screen-sentoff {
+  justify-content:center; align-items:center; padding:32px 18px;
+  text-align:center; gap:18px;
+}
+.rc-big {
+  width:86px; height:118px; background:var(--red); border-radius:10px;
+  box-shadow:0 0 50px rgba(208,2,27,.7), 0 8px 24px rgba(0,0,0,.5);
+  animation:rcDrop .6s cubic-bezier(.22,1,.36,1) both .1s, rcGlow 2s ease-in-out infinite alternate .7s;
+  position:relative;
+}
+.rc-big::after {
+  content:''; position:absolute; top:10px; left:10px; right:10px; bottom:10px;
+  border:2px solid rgba(255,255,255,.22); border-radius:6px;
+}
+@keyframes rcDrop { from{opacity:0;transform:translateY(-60px) rotate(-15deg)} to{opacity:1;transform:none} }
+@keyframes rcGlow { from{box-shadow:0 0 30px rgba(208,2,27,.5)} to{box-shadow:0 0 70px rgba(208,2,27,.95)} }
+
+.sentoff-title { font-family:var(--fh); font-size:2.5rem; letter-spacing:3px; color:var(--red); line-height:1; }
+.sentoff-sub   { font-family:var(--fh); font-size:1rem; letter-spacing:4px; color:rgba(255,255,255,.45); }
+.sentoff-msg   { font-size:.93rem; line-height:1.6; color:rgba(255,255,255,.68); font-weight:500; max-width:340px; }
+.sentoff-score { font-family:var(--fh); font-size:2.8rem; color:var(--gold); line-height:1; }
+.sentoff-score small { display:block; font-size:.88rem; letter-spacing:3px; color:rgba(255,255,255,.38); }
+
+/* ═══════════════ RESULTS SCREEN ═══════════════ */
+#screen-end { padding:0 18px 36px; gap:16px; justify-content:flex-start; }
+
+.end-hdr { font-family:var(--fh); font-size:1.7rem; text-align:center; letter-spacing:3px; line-height:1; }
+.end-hdr span { color:var(--gold); display:block; font-size:1rem; letter-spacing:5px; }
+
+.badge-wrap { display:flex; justify-content:center; width:100%; animation:badgeDrop .7s cubic-bezier(.22,1,.36,1) both .15s; }
+@keyframes badgeDrop { from{opacity:0;transform:scale(.5) rotate(-15deg)} to{opacity:1;transform:none} }
+.badge-svg { width:200px; height:200px; }
+.badge-ring { transform-origin:center; animation:spin 8s linear infinite; }
+@keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+/* Stats */
+.stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; }
+.stat-box {
+  background:var(--glass); border:1.5px solid var(--glass-b);
+  border-radius:13px; padding:12px 6px; text-align:center;
+}
+.stat-val { font-family:var(--fh); font-size:1.9rem; line-height:1; }
+.stat-lbl { font-size:.56rem; font-weight:700; letter-spacing:2px; color:rgba(255,255,255,.38); text-transform:uppercase; margin-top:2px; }
+.sg .stat-val { color:var(--gold);  }
+.sc .stat-val { color:var(--green); }
+.sr .stat-val { color:var(--red);   }
+
+/* Performance bars */
+.perf-card {
+  width:100%; background:var(--glass); border:1.5px solid var(--glass-b);
+  border-radius:14px; padding:15px 17px; backdrop-filter:blur(8px);
+}
+.perf-card h3 { font-family:var(--fh); font-size:.82rem; letter-spacing:3px; color:var(--gold); margin-bottom:13px; }
+.perf-row { margin-bottom:11px; }
+.perf-row:last-child { margin-bottom:0; }
+.perf-lbl {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:.78rem; font-weight:600; color:rgba(255,255,255,.68); margin-bottom:5px;
+}
+.perf-track { width:100%; height:10px; background:rgba(255,255,255,.08); border-radius:20px; overflow:hidden; }
+.perf-fill { height:100%; border-radius:20px; transition:width 1.3s cubic-bezier(.22,1,.36,1); }
+.pf-good { background:linear-gradient(90deg,var(--green-dark),var(--green)); }
+.pf-bad  { background:linear-gradient(90deg,var(--red-dark),var(--red)); }
+
+/* Work-on box */
+.work-on {
+  width:100%; background:rgba(255,193,7,.06); border:1.5px solid rgba(255,193,7,.2);
+  border-radius:13px; padding:14px 16px;
+}
+.work-on h3 { font-family:var(--fh); font-size:.82rem; letter-spacing:3px; color:var(--yellow); margin-bottom:8px; }
+.work-on ul { list-style:none; }
+.work-on ul li { font-size:.82rem; color:rgba(255,255,255,.62); font-weight:500; padding:3px 0; }
+.work-on ul li::before { content:'⚠ '; color:var(--yellow); }
+
+/* Verdict */
+.verdict-box {
+  width:100%; background:var(--glass); border:1.5px solid var(--glass-b);
+  border-radius:13px; padding:16px 18px; text-align:center;
+}
+.verdict-box h3 { font-family:var(--fh); font-size:.95rem; letter-spacing:3px; color:var(--gold); margin-bottom:7px; }
+.verdict-box p  { font-size:.87rem; line-height:1.55; color:rgba(255,255,255,.68); font-weight:500; }
+
+.btn-replay {
+  width:100%; padding:16px; font-family:var(--fh); font-size:1.22rem;
+  letter-spacing:4px; color:var(--white); cursor:pointer; border-radius:12px;
+  background:linear-gradient(135deg,var(--navy-mid),#002299 50%,var(--navy-mid));
+  border:2.5px solid rgba(255,255,255,.22); outline:none;
+  transition:transform .15s, box-shadow .15s;
+}
+.btn-replay:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.4); }
+.btn-replay:focus-visible { outline:3px solid white; outline-offset:3px; }
+
+.footer-note { font-size:.6rem; color:rgba(255,255,255,.2); text-align:center; letter-spacing:1px; line-height:1.7; }
+
+/* ═══════════════ CONFETTI ═══════════════ */
+.confetti-star { position:fixed; pointer-events:none; z-index:300; animation:cfall linear both; }
+@keyframes cfall {
+  from{opacity:1;transform:translateY(-20px) rotate(0deg) scale(1)}
+  to  {opacity:0;transform:translateY(100vh)  rotate(720deg) scale(.3)}
+}
+
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║    WELCOME SCREEN     ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div id="screen-welcome" class="screen active">
+  <svg class="wlc-crest" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="cg0" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#001880"/><stop offset="100%" stop-color="#00135E"/></radialGradient></defs>
+    <path d="M55 8 L98 28 L98 62 C98 84 75 100 55 107 C35 100 12 84 12 62 L12 28 Z" fill="url(#cg0)" stroke="white" stroke-width="1.5"/>
+    <polygon points="55,30 58.5,41 70,41 61,48 64,59 55,52 46,59 49,48 40,41 51.5,41" fill="white" opacity=".92"/>
+    <text x="55" y="85" text-anchor="middle" font-family="'Bebas Neue',cursive" font-size="15" fill="white" letter-spacing="3">PFC</text>
+    <text x="55" y="98" text-anchor="middle" font-family="'Rajdhani',sans-serif" font-size="7" fill="rgba(255,255,255,.5)" letter-spacing="2">POMPEY</text>
+  </svg>
+
+  <h1 class="wlc-title">Fratton Park<br>Defender</h1>
+  <p class="wlc-sub">Cyber Security Training</p>
+
+  <div class="info-card">
+    <h3>📋 &nbsp;Mission Brief</h3>
+    <p>10 randomised security incidents are unfolding at Fratton Park. As stadium staff, you must spot real threats and authorise legitimate requests — protecting the club from cybercriminals.</p>
+    <div class="rule"><span class="pill pill-r">■ Red Card</span><p>Swipe LEFT or tap RED CARD to deny a suspicious or dangerous request.</p></div>
+    <div class="rule" style="margin-top:8px"><span class="pill pill-g">● Green Light</span><p>Swipe RIGHT or tap GREEN LIGHT to allow a legitimate, verified request.</p></div>
+  </div>
+
+  <div class="life-info">
+    <span>🟡🟡🟡</span>
+    <span>Three wrong calls = Yellow Cards = SENT OFF. Every mistake costs a life.</span>
+  </div>
+
+  <button class="btn-kickoff" onclick="startGame()">⚽ &nbsp;Kick Off</button>
+</div>
+
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║      GAME SCREEN      ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div id="screen-game" class="screen">
+  <div class="hdr">
+    <div class="hdr-brand">
+      <svg class="hdr-crest" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+        <path d="M55 8 L98 28 L98 62 C98 84 75 100 55 107 C35 100 12 84 12 62 L12 28 Z" fill="#00135E" stroke="white" stroke-width="2.5"/>
+        <polygon points="55,30 58.5,41 70,41 61,48 64,59 55,52 46,59 49,48 40,41 51.5,41" fill="white"/>
+        <text x="55" y="83" text-anchor="middle" font-family="'Bebas Neue',cursive" font-size="13" fill="white" letter-spacing="2">PFC</text>
+      </svg>
+      <div class="hdr-text">Defender<small>Cyber Training</small></div>
+    </div>
+    <div class="hdr-right">
+      <div class="lives-row">
+        <span class="life-icon" id="life0">🟡</span>
+        <span class="life-icon" id="life1">🟡</span>
+        <span class="life-icon" id="life2">🟡</span>
+      </div>
+      <div class="score-chip">
+        <div class="sv" id="score-display">0</div>
+        <div class="sl">Score</div>
+      </div>
+    </div>
+  </div>
+  <div class="prog-wrap"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
+  <p class="q-counter" id="q-counter">INCIDENT 1 OF 10</p>
+
+  <div id="card-wrap" style="width:100%;position:relative;flex:1 1 auto;display:flex;align-items:flex-start;"></div>
+
+  <div class="choices">
+    <button class="btn-choice btn-r" onclick="choose(false)" aria-label="Red Card – Deny access">
+      <span class="btn-icon">🟥</span>
+      <span class="btn-lbl">Red Card</span>
+      <span class="btn-sub">Deny</span>
+      <span class="btn-shape">◼ BLOCK</span>
+    </button>
+    <button class="btn-choice btn-g" onclick="choose(true)" aria-label="Green Light – Allow access">
+      <span class="btn-icon">🟢</span>
+      <span class="btn-lbl">Green Light</span>
+      <span class="btn-sub">Allow</span>
+      <span class="btn-shape">● PERMIT</span>
+    </button>
+  </div>
+  <p class="swipe-tip">← SWIPE CARD TO DECIDE →</p>
+</div>
+
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║    SENT OFF SCREEN    ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div id="screen-sentoff" class="screen">
+  <div class="rc-big"></div>
+  <p class="sentoff-title">Sent Off!</p>
+  <p class="sentoff-sub">Three Yellow Cards</p>
+  <p class="sentoff-msg">Three security errors ended your shift early. In a real environment, each mistake could compromise Fratton Park's systems or endanger staff. Review the VAR explanations and try again.</p>
+  <div class="sentoff-score" id="sentoff-score">0<small>FINAL SCORE</small></div>
+  <button class="btn-replay" onclick="restartGame()" style="max-width:300px;width:100%">🔄 &nbsp;Try Again</button>
+  <button class="btn-next" onclick="goToResults()" style="margin-top:8px">📊 &nbsp;See Full Results</button>
+</div>
+
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║    RESULTS SCREEN     ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div id="screen-end" class="screen">
+  <div class="hdr" style="position:relative;border-radius:14px 14px 0 0;margin-bottom:0">
+    <div class="hdr-brand">
+      <svg class="hdr-crest" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+        <path d="M55 8 L98 28 L98 62 C98 84 75 100 55 107 C35 100 12 84 12 62 L12 28 Z" fill="#00135E" stroke="white" stroke-width="2.5"/>
+        <polygon points="55,30 58.5,41 70,41 61,48 64,59 55,52 46,59 49,48 40,41 51.5,41" fill="white"/>
+        <text x="55" y="83" text-anchor="middle" font-family="'Bebas Neue',cursive" font-size="13" fill="white" letter-spacing="2">PFC</text>
+      </svg>
+      <div class="hdr-text">Match Report<small>Cyber Security</small></div>
+    </div>
+  </div>
+
+  <h2 class="end-hdr" style="margin-top:16px">
+    <span>Completion Badge</span>
+    Fratton Park Defender
+  </h2>
+
+  <!-- Animated SVG badge -->
+  <div class="badge-wrap">
+    <svg class="badge-svg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bbg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#001880"/><stop offset="100%" stop-color="#00135E"/></radialGradient>
+        <radialGradient id="gg2" cx="50%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFE566"/><stop offset="100%" stop-color="#C8960C"/></radialGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g class="badge-ring">
+        <circle cx="110" cy="110" r="104" fill="none" stroke="#FFD700" stroke-width="1.5" stroke-dasharray="5 8" opacity=".48"/>
+      </g>
+      <circle cx="110" cy="110" r="97" fill="none" stroke="url(#gg2)" stroke-width="4"/>
+      <circle cx="110" cy="110" r="92" fill="url(#bbg)"/>
+      <circle cx="110" cy="110" r="87" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1.5"/>
+      <path d="M110 32 L155 53 L155 102 C155 132 136 150 110 160 C84 150 65 132 65 102 L65 53 Z"
+            fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/>
+      <polygon points="110,48 114,61 128,61 117,69 121,82 110,73 99,82 103,69 92,61 106,61"
+               fill="url(#gg2)" filter="url(#glow)"/>
+      <!-- Lock icon -->
+      <rect x="100" y="104" width="20" height="16" rx="3" fill="white" opacity=".9"/>
+      <path d="M104 104 L104 99 C104 93 116 93 116 99 L116 104" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="110" cy="112" r="2.5" fill="#00135E"/>
+      <rect x="109" y="112" width="2" height="4.5" rx="1" fill="#00135E"/>
+      <text x="110" y="138" text-anchor="middle" font-family="'Bebas Neue',cursive" font-size="9.5" fill="url(#gg2)" letter-spacing="3">CERTIFIED</text>
+      <text x="110" y="150" text-anchor="middle" font-family="'Bebas Neue',cursive" font-size="8" fill="rgba(255,255,255,.42)" letter-spacing="2" id="badge-score-txt">— / 10</text>
+      <path id="arc" d="M 22 110 A 88 88 0 0 0 198 110" fill="none"/>
+      <text font-family="'Bebas Neue',cursive" font-size="9" fill="rgba(255,255,255,.46)" letter-spacing="2">
+        <textPath href="#arc" startOffset="8%">PFC · CYBER SECURITY · TRAINING · 2025</textPath>
+      </text>
+      <polygon points="32,170 34,176 40,176 35,180 37,186 32,182 27,186 29,180 24,176 30,176" fill="url(#gg2)" opacity=".7"/>
+      <polygon points="188,170 190,176 196,176 191,180 193,186 188,182 183,186 185,180 180,176 186,176" fill="url(#gg2)" opacity=".7"/>
+    </svg>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box sg"><div class="stat-val" id="end-score">0</div><div class="stat-lbl">Score</div></div>
+    <div class="stat-box sc"><div class="stat-val" id="end-correct">0</div><div class="stat-lbl">Correct</div></div>
+    <div class="stat-box sr"><div class="stat-val" id="end-wrong">0</div><div class="stat-lbl">Errors</div></div>
+  </div>
+
+  <!-- Performance bar chart -->
+  <div class="perf-card">
+    <h3>📊 &nbsp;Performance Breakdown</h3>
+    <div class="perf-row">
+      <div class="perf-lbl"><span>Threats Blocked</span><span id="pct-t">0%</span></div>
+      <div class="perf-track"><div class="perf-fill pf-good" id="bar-t" style="width:0%"></div></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-lbl"><span>Legit Requests Allowed</span><span id="pct-l">0%</span></div>
+      <div class="perf-track"><div class="perf-fill pf-good" id="bar-l" style="width:0%"></div></div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-lbl"><span>Wrong Decisions</span><span id="pct-w">0%</span></div>
+      <div class="perf-track"><div class="perf-fill pf-bad" id="bar-w" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- What to work on -->
+  <div class="work-on" id="work-on-box">
+    <h3>🎯 &nbsp;Areas to Improve</h3>
+    <ul id="work-on-list"></ul>
+  </div>
+
+  <!-- Verdict -->
+  <div class="verdict-box">
+    <h3 id="verdict-title">Match Report</h3>
+    <p id="verdict-text">…</p>
+  </div>
+
+  <button class="btn-replay" onclick="restartGame()">🔄 &nbsp;Play Again</button>
+  <p class="footer-note">University of Portsmouth · Cybersecurity Training Module<br>
+  Designed for Fratton Park Stadium Staff · Supervised by Martin Sparrius</p>
+</div>
+
+
+<!-- ╔═══════════════════════╗ -->
+<!-- ║    VAR REVIEW POPUP   ║ -->
+<!-- ╚═══════════════════════╝ -->
+<div id="var-overlay" class="var-overlay hidden">
+  <div class="var-box">
+    <div class="var-header">
+      <div class="var-stripe"></div>
+      📹 &nbsp;VAR REVIEW
+      <div class="var-stripe"></div>
+    </div>
+    <div class="var-icon"   id="vr-icon">✅</div>
+    <div class="var-result" id="vr-result">CORRECT!</div>
+    <div class="var-title"  id="vr-title"></div>
+    <p   class="var-explain" id="vr-explain"></p>
+    <div id="vr-yc" class="vr-yc-row hidden">
+      <span class="yc-flash"></span>
+      Yellow card issued — <span id="yc-left"></span> remaining.
+    </div>
+    <button class="btn-next" id="vr-btn" onclick="nextScenario()">NEXT INCIDENT ▶</button>
+  </div>
+</div>
+
+</div><!-- /#app -->
+
+<script>
+/* ─────────────────────────────────────────────────────────
+   SCENARIO POOL  (15 scenarios → 10 picked at random)
+───────────────────────────────────────────────────────── */
+const POOL = [
+  /* ── THREATS (answer = false) ── */
+  {
+    type:"Social Engineering", title:"The Vendor With Questions",
+    emoji:"🕵️", bg:"threat", answer:false, topic:"pretexting",
+    desc:"A man in a black polo shirt — an older vendor you don't recognise from a full-time shift — leans over the counter and asks quietly for the till PIN. He claims he needs to run a quick audit and says management sent him.",
+    detail:"No lanyard, no work order. He becomes impatient when you hesitate.",
+    cT:"Red Card — Pretexting Stopped!", cE:"Legitimate staff never request PINs verbally without credentials. This is 'pretexting' — fabricating a scenario to extract information. Always verify through your line manager before sharing any access details.",
+    wT:"That was a social engineering attack!", wE:"A genuine auditor carries proper credentials and a signed work order. Challenge → Verify → Act. You just handed a potential attacker access to the till system.",
+  },
+  {
+    type:"Vishing Attack", title:"Urgent Password Reset Call",
+    emoji:"📞", bg:"threat", answer:false, topic:"vishing",
+    desc:"A breathless caller says he's from IT Support and that your account has been compromised. He urgently asks you to read out your current password so he can reboot your credentials before the system locks out.",
+    detail:"He knows your name and says 'this needs to happen in 90 seconds or you'll lose access all shift.'",
+    cT:"Red Card — Vishing Stopped!", cE:"Real IT support will NEVER ask for your password over the phone. The 90-second urgency is a manipulation tactic. Hang up and contact IT directly using the number on the official staff noticeboard.",
+    wT:"You've been vished!", wE:"Giving a caller your password is a critical security breach regardless of who they claim to be. Urgency = red flag. Real IT resets passwords through secure systems without needing your current one.",
+  },
+  {
+    type:"Tailgating", title:"Following Too Close",
+    emoji:"🚪", bg:"threat", answer:false, topic:"tailgating / physical security",
+    desc:"You badge through a secure staff door into the server-room corridor. A smartly dressed person immediately follows you through before it closes, gives a friendly nod and says 'cheers, my card isn't working today.'",
+    detail:"You don't recognise them and they have no visible ID.",
+    cT:"Red Card — Tailgating Prevented!", cE:"Tailgating is a common way attackers bypass physical security. A real employee would report a broken badge to security immediately — not rely on strangers. Always challenge unfamiliar people in secure zones.",
+    wT:"You allowed a tailgating attempt!", wE:"Even if someone seems friendly, allowing them through a secure door without ID is dangerous. Confidence and politeness are tools attackers use. Physical access to server rooms is as critical as digital access.",
+  },
+  {
+    type:"Baiting Attack", title:"USB Stick in the Car Park",
+    emoji:"💾", bg:"threat", answer:false, topic:"baiting / malware",
+    desc:"You find a USB stick in the Fratton Park staff car park labelled in black marker: 'STAFF WAGES – CONFIDENTIAL Q4'. A colleague suggests plugging it into the office computer to find out who it belongs to.",
+    detail:"No other identifying marks. It was not reported to security.",
+    cT:"Red Card — Baiting Attack Avoided!", cE:"This is a classic 'baiting' attack. Attackers leave infected drives where curious staff will find them. Plugging it in could install ransomware encrypting every file on the network. Hand it to IT — never plug in unknown devices.",
+    wT:"You fell for a baiting attack!", wE:"That USB was almost certainly loaded with malware. Curiosity is exactly what attackers count on. Any unknown storage device found in a public area must go to your IT security team, not into any club device.",
+  },
+  {
+    type:"CEO Fraud / BEC", title:"Urgent Transfer from the CEO",
+    emoji:"📧", bg:"threat", answer:false, topic:"CEO fraud / business email compromise",
+    desc:"An email arrives in the finance inbox appearing to come from the CEO: 'Urgent — transfer £4,200 from today's match receipts to this new supplier account. Keep this between us for now, governance paperwork to follow.'",
+    detail:"The email address has a subtle extra character: 'ce0@pompeyfootball' instead of 'ceo@pompeyfootball'.",
+    cT:"Red Card — CEO Fraud Stopped!", cE:"Business Email Compromise (BEC) costs UK organisations millions each year. The instruction to keep it secret is designed to bypass approval processes. Always verify large financial requests in person or by a known phone number.",
+    wT:"CEO fraud nearly succeeded!", wE:"Attackers spoof executive email addresses to authorise fraudulent transfers. The secrecy request was the biggest warning sign. Legitimate financial processes always require documentation and dual authorisation.",
+  },
+  {
+    type:"Impersonation", title:"Unannounced Contractor",
+    emoji:"🔧", bg:"threat", answer:false, topic:"physical impersonation",
+    desc:"A man in a high-vis jacket arrives at the server room claiming he's here to patch the systems before the match. He becomes frustrated when you ask for ID and says his manager 'already cleared this with your lot.'",
+    detail:"There's no record of a scheduled visit in the log. He has no appointment confirmation.",
+    cT:"Red Card — Impersonation Stopped!", cE:"Legitimate contractors are always pre-booked, pre-approved, and carry proper ID. Impatience and appeals to authority are classic manipulation tactics. No booking = no access. Escalate to your supervisor immediately.",
+    wT:"That contractor wasn't authorised!", wE:"Unannounced 'engineers' with vague credentials are a common way attackers gain physical access to server rooms. A real contractor would expect to show credentials without frustration. Always check the bookings log.",
+  },
+  {
+    type:"Pretexting / Unauthorised Network Access", title:"The Curious Journalist",
+    emoji:"🎙️", bg:"threat", answer:false, topic:"pretexting / network access",
+    desc:"A person with a press lanyard stops you in the media corridor and asks for the staff Wi-Fi password so they can file their match report live. The media Wi-Fi isn't working, they say, and they're on deadline.",
+    detail:"Staff Wi-Fi is a separate network that connects directly to club finance and HR systems.",
+    cT:"Red Card — Network Access Denied!", cE:"Never share staff Wi-Fi credentials with anyone, regardless of urgency. The media network is separate for exactly this reason — a journalist on the staff network could access club financial and personnel systems. Direct them to stadium tech support.",
+    wT:"You exposed the staff network!", wE:"Staff Wi-Fi connects to sensitive systems. Sharing credentials — even with a seemingly legitimate press member — creates a serious data breach risk. Urgency does not override security protocol.",
+  },
+  {
+    type:"Social Media Manipulation", title:"Colleague Message on Instagram",
+    emoji:"📱", bg:"threat", answer:false, topic:"social media impersonation",
+    desc:"A message arrives on your personal phone via Instagram from someone claiming to be a Fratton Park colleague. They're locked out and ask you to log into the staff rota system on their behalf and forward them the upcoming schedule.",
+    detail:"You don't personally know this account. They say 'you know me, I do Tuesday and Thursday shifts.'",
+    cT:"Red Card — Social Media Scam Stopped!", cE:"Attackers research targets on social media to impersonate colleagues convincingly. Logging in on someone else's behalf exposes your credentials and permissions. All access requests must go through official HR or IT channels.",
+    wT:"You shared credentials via social media!", wE:"Any account can be fake or compromised. Logging in 'for' someone else gives them everything you have access to. This also violates most employment security policies. Always use official channels for access requests.",
+  },
+  /* ── LEGITIMATE (answer = true) ── */
+  {
+    type:"Verified IT Access", title:"El Dorado IT Engineer",
+    emoji:"🛡️", bg:"legit", answer:true, topic:null,
+    desc:"A technician from El Dorado — the club's approved IT partner — arrives at the server room. She has a pre-booked visit on the calendar, has signed in at reception, and wears a holographic 'Captain's Armband' contractor pass.",
+    detail:"Her work-order number matches the helpdesk ticket raised yesterday, confirmed by IT on the phone.",
+    cT:"Green Light — Verified Access!", cE:"This engineer followed every correct protocol: pre-booked, verified at reception, holographic contractor ID, and a traceable work order. The Captain's Armband is Fratton Park's official credential for approved contractors.",
+    wT:"That was a legitimate visit!", wE:"She had a pre-booked appointment, confirmed identity, a valid contractor pass, and a matching work order. Blocking properly authorised visits delays important work and can cause operational failures.",
+  },
+  {
+    type:"Authorised Staff Access", title:"Steward Jamal – Breakroom",
+    emoji:"🪪", bg:"legit", answer:true, topic:null,
+    desc:"Steward Jamal — familiar from previous matchdays — approaches the breakroom in his official hi-vis vest. He shows his Fratton Park Staff ID card with photo, correct holographic club seal, and his shift start time matches the rota.",
+    detail:"He calmly waits for you to verify before making any request.",
+    cT:"Green Light — Routine Access Correct!", cE:"Jamal had a valid ID with all correct security features, his access is on the rota, and he behaved patiently. Routine requests from verified staff with proper ID should be facilitated without obstruction.",
+    wT:"That was a legitimate staff request!", wE:"Security training is about spotting genuine threats, not blocking authorised colleagues. Jamal's ID was verified, he was on the rota, and he followed protocol. Unnecessary refusals create friction and damage trust.",
+  },
+  {
+    type:"Authorised Maintenance", title:"Head Groundskeeper – Pitch Room",
+    emoji:"⛏️", bg:"legit", answer:true, topic:null,
+    desc:"The head groundskeeper Dave presents his senior staff badge with Level 3 access clearance. He's on the pitch maintenance schedule pinned in the corridor and is accompanied by his regular assistant.",
+    detail:"He greets you by name and checks in using the normal pre-match procedure.",
+    cT:"Green Light — Authorised Access!", cE:"Dave had the correct badge level, was on the schedule, used a familiar face and standard pre-match protocol. This is exactly what safe, legitimate access looks like in practice.",
+    wT:"That was an authorised request!", wE:"Dave had Level 3 clearance, was on the maintenance schedule, and followed correct procedure. Blocking routine access from senior staff with proper credentials creates unnecessary operational disruption.",
+  },
+  {
+    type:"Medical Emergency Access", title:"First Aider Responding to Call",
+    emoji:"🚑", bg:"legit", answer:true, topic:null,
+    desc:"A licensed first aider in a clearly marked green vest responds urgently to a radio call near the players' tunnel. She shows her Fratton Park Medical Team ID and her radio is set to the stadium emergency channel.",
+    detail:"You heard the PA request for medical assistance go out 30 seconds ago in this exact area.",
+    cT:"Green Light — Emergency Access Granted!", cE:"Emergency medical responders must receive immediate access when responding to a verified call. She had a visible medical vest, confirmed ID, and a corroborated emergency radio call. Delaying medical access in this situation risks a life.",
+    wT:"You delayed an emergency medical response!", wE:"In a genuine medical emergency, a verified first aider with proper ID must not be delayed. The radio call and credentials were both verifiable in under five seconds. Speed and verification must work together in emergencies.",
+  },
+  {
+    type:"Authorised Data Request", title:"Club Secretary – Match Financials",
+    emoji:"📋", bg:"legit", answer:true, topic:null,
+    desc:"The club secretary — who you've worked with for two seasons — arrives with her staff ID, requests the matchday financial summary as she does every home game, and signs the access log as per protocol.",
+    detail:"Her request matches the standard end-of-matchday procedure documented in the operations manual.",
+    cT:"Green Light — Routine Authorised Request!", cE:"This follows a documented, recurring procedure with a known, verified staff member who signs the access log. Routine data requests backed by operational protocols are exactly what good governance looks like.",
+    wT:"That was a routine authorised request!", wE:"The club secretary was known, verified, following documented procedure, and signing the log. Security means applying the right level of scrutiny — not treating every known colleague as a suspect.",
+  },
+  {
+    type:"Approved Delivery", title:"Pre-Booked Catering Delivery",
+    emoji:"🚚", bg:"legit", answer:true, topic:null,
+    desc:"A delivery driver arrives at the goods entrance with a signed purchase order for matchday catering. His company is on the approved vendor list, he has photo ID, and a Fratton Park catering manager is present to sign off the delivery.",
+    detail:"The delivery time matches the logistics booking and he has a staff escort from start to finish.",
+    cT:"Green Light — Verified Delivery!", cE:"Purchase order, approved vendor list, photo ID, and a staff escort — this is the full verification chain for external deliveries. Approving this supports smooth matchday operations and reflects correct procedure.",
+    wT:"That was an approved delivery!", wE:"All four verification checks were in place. Blocking approved deliveries with full documentation causes operational disruption without any security benefit. Know when the evidence is sufficient.",
+  },
+  {
+    type:"Authorised IT Request", title:"Internal Helpdesk Password Reset",
+    emoji:"🖥️", bg:"legit", answer:true, topic:null,
+    desc:"You've logged a ticket through the official Fratton Park IT helpdesk portal. A few minutes later you receive a callback from the IT team on the official helpdesk number displayed on your system. They explain the steps and ask you to create a NEW password yourself.",
+    detail:"They do NOT ask for your current password — only guide you through the reset form on screen.",
+    cT:"Green Light — Legitimate IT Support!", cE:"This is exactly how real IT password resets should work: you initiate the ticket, they call back on a known official number, and you create the new password yourself. They never ask for your existing credentials.",
+    wT:"That was a legitimate IT reset!", wE:"Legitimate IT helpdesks call back on official numbers and guide you through resetting your own password without ever asking for your current one. Refusing genuine support wastes time and can lock you out of critical systems.",
+  },
+];
+
+/* ─────────────────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────────────────── */
+const TOTAL    = 10;
+const MAX_LIFE = 3;
+const PTS      = 10;
+
+let game       = [];
+let qIndex     = 0;
+let score      = 0;
+let correct    = 0;
+let wrong      = 0;
+let lives      = MAX_LIFE;
+let sentOff    = false;
+let missedTopics   = [];
+let threatsTotal   = 0;
+let threatsOk      = 0;
+let legitTotal     = 0;
+let legitOk        = 0;
+
+// Swipe
+let tx = 0, isDrag = false, activeCard = null;
+
+/* ─────────────────────────────────────────────────────────
+   HELPERS
+───────────────────────────────────────────────────────── */
+function shuffle(a) {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+function $i(id) { return document.getElementById(id); }
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $i(id).classList.add('active');
+}
+
+/* ─────────────────────────────────────────────────────────
+   GAME FLOW
+───────────────────────────────────────────────────────── */
+function startGame() {
+  game = shuffle(POOL).slice(0, TOTAL);
+  qIndex = score = correct = wrong = 0;
+  lives  = MAX_LIFE; sentOff = false;
+  missedTopics = [];
+  threatsTotal = threatsOk = legitTotal = legitOk = 0;
+
+  updateHUD();
+  showScreen('screen-game');
+  renderCard();
+}
+function restartGame() { startGame(); }
+
+function renderCard() {
+  const s = game[qIndex];
+  if (!s.answer) threatsTotal++; else legitTotal++;
+
+  $i('q-counter').textContent = `INCIDENT ${qIndex + 1} OF ${TOTAL}`;
+  $i('prog-bar').style.width  = `${(qIndex / TOTAL) * 100}%`;
+
+  $i('card-wrap').innerHTML = `
+    <div class="s-card" id="scard">
+      <div class="swipe-l" id="si-l">🟥 RED CARD</div>
+      <div class="swipe-r" id="si-r">GREEN LIGHT 🟢</div>
+      <div class="card-img ${s.bg}">
+        <span class="card-emoji">${s.emoji}</span>
+        <span class="swipe-hint">← SWIPE TO DECIDE →</span>
+      </div>
+      <div class="card-body">
+        <p class="card-type">${s.type}</p>
+        <h2 class="card-title">${s.title}</h2>
+        <p class="card-desc">${s.desc}</p>
+        ${s.detail ? `<p class="card-detail">💬 ${s.detail}</p>` : ''}
+      </div>
+    </div>`;
+
+  activeCard = $i('scard');
+  bindSwipe(activeCard);
+}
+
+/* ─────────────────────────────────────────────────────────
+   SWIPE (touch + mouse)
+───────────────────────────────────────────────────────── */
+function bindSwipe(card) {
+  card.addEventListener('touchstart', e => { tx = e.touches[0].clientX; isDrag = true; }, { passive:true });
+  card.addEventListener('touchmove',  e => {
+    if (!isDrag) return;
+    const dx = e.touches[0].clientX - tx;
+    const dy = e.touches[0].clientY - (e.touches[0].clientY - 0); // ignore vertical
+    setDrag(card, dx);
+  }, { passive:true });
+  card.addEventListener('touchend', e => {
+    if (!isDrag) return;
+    isDrag = false;
+    finishDrag(e.changedTouches[0].clientX - tx);
+  });
+
+  card.addEventListener('mousedown', e => { tx = e.clientX; isDrag = true; card.style.transition = 'none'; });
+  window.addEventListener('mousemove', e => { if (!isDrag || !activeCard) return; setDrag(activeCard, e.clientX - tx); });
+  window.addEventListener('mouseup',   e => {
+    if (!isDrag || !activeCard) return;
+    isDrag = false;
+    activeCard.style.transition = '';
+    finishDrag(e.clientX - tx);
+  });
+}
+
+function setDrag(card, dx) {
+  card.style.transform = `translateX(${dx}px) rotate(${dx * 0.07}deg)`;
+  const sl = $i('si-l'), sr = $i('si-r');
+  if (dx < -30) { if(sl) sl.style.opacity = Math.min(Math.abs(dx)/80,1); if(sr) sr.style.opacity = 0; }
+  else if (dx > 30) { if(sr) sr.style.opacity = Math.min(dx/80,1); if(sl) sl.style.opacity = 0; }
+  else { if(sl) sl.style.opacity = 0; if(sr) sr.style.opacity = 0; }
+}
+
+function finishDrag(dx) {
+  if (Math.abs(dx) > 65) {
+    flyOut(dx > 0 ? 1 : -1, () => choose(dx > 0));
+  } else {
+    if (activeCard) {
+      activeCard.style.transition = 'transform .3s cubic-bezier(.22,1,.36,1)';
+      activeCard.style.transform  = '';
+      const sl = $i('si-l'), sr = $i('si-r');
+      if(sl) sl.style.opacity = 0;
+      if(sr) sr.style.opacity = 0;
+    }
+  }
+}
+
+function flyOut(dir, cb) {
+  if (!activeCard) { cb(); return; }
+  activeCard.style.transition = 'transform .32s ease, opacity .32s ease';
+  activeCard.style.transform  = `translateX(${dir * 420}px) rotate(${dir * 22}deg)`;
+  activeCard.style.opacity    = '0';
+  setTimeout(cb, 340);
+}
+
+/* ─────────────────────────────────────────────────────────
+   CHOICE + VAR REVIEW
+───────────────────────────────────────────────────────── */
+function choose(allow) {
+  const s = game[qIndex];
+  const ok = (allow === s.answer);
+
+  if (ok) {
+    score   += PTS;
+    correct++;
+    if (!s.answer) threatsOk++; else legitOk++;
+  } else {
+    wrong++;
+    lives--;
+    if (s.topic) missedTopics.push(s.topic);
+  }
+
+  updateHUD();
+  openVAR(ok, s);
+}
+
+function openVAR(ok, s) {
+  const ov = $i('var-overlay');
+  ov.className = 'var-overlay ' + (ok ? 'correct' : 'wrong');
+
+  $i('vr-icon').textContent    = ok ? '✅' : '❌';
+  $i('vr-result').textContent  = ok ? 'CORRECT CALL!' : 'WRONG CALL!';
+  $i('vr-result').className    = 'var-result ' + (ok ? 'ok' : 'fail');
+  $i('vr-title').textContent   = ok ? s.cT : s.wT;
+  $i('vr-explain').textContent = ok ? s.cE : s.wE;
+
+  const ycDiv = $i('vr-yc');
+  if (!ok && lives > 0) {
+    ycDiv.classList.remove('hidden');
+    $i('yc-left').textContent = lives + (lives === 1 ? ' life' : ' lives');
+  } else { ycDiv.classList.add('hidden'); }
+
+  const last = qIndex >= TOTAL - 1;
+  $i('vr-btn').textContent = (lives <= 0) ? 'SEE RED CARD ▶' : last ? 'SEE RESULTS ▶' : 'NEXT INCIDENT ▶';
+}
+
+function nextScenario() {
+  $i('var-overlay').className = 'var-overlay hidden';
+  if (lives <= 0) { showSentOff(); return; }
+  qIndex++;
+  if (qIndex >= TOTAL) showResults();
+  else renderCard();
+}
+
+/* ─────────────────────────────────────────────────────────
+   HUD UPDATE
+───────────────────────────────────────────────────────── */
+function updateHUD() {
+  $i('score-display').textContent = score;
+  for (let i = 0; i < MAX_LIFE; i++) {
+    const el = $i('life' + i);
+    if (!el) continue;
+    if (i >= lives) { el.classList.add('lost'); el.textContent = '🟨'; }
+    else            { el.classList.remove('lost'); el.textContent = '🟡'; }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────
+   SENT OFF
+───────────────────────────────────────────────────────── */
+function showSentOff() {
+  sentOff = true;
+  $i('sentoff-score').innerHTML = score + '<small>FINAL SCORE</small>';
+  showScreen('screen-sentoff');
+}
+function goToResults() { showResults(); }
+
+/* ─────────────────────────────────────────────────────────
+   RESULTS SCREEN
+───────────────────────────────────────────────────────── */
+function showResults() {
+  showScreen('screen-end');
+
+  const played = sentOff ? qIndex + 1 : TOTAL;
+  $i('end-score').textContent   = score;
+  $i('end-correct').textContent = correct;
+  $i('end-wrong').textContent   = wrong;
+  $i('badge-score-txt').textContent = correct + ' / ' + played + ' CORRECT';
+
+  const tPct = threatsTotal ? Math.round(threatsOk / threatsTotal * 100) : 0;
+  const lPct = legitTotal   ? Math.round(legitOk   / legitTotal   * 100) : 0;
+  const wPct = played       ? Math.round(wrong      / played       * 100) : 0;
+
+  setTimeout(() => {
+    $i('bar-t').style.width = tPct + '%';  $i('pct-t').textContent = tPct + '%';
+    $i('bar-l').style.width = lPct + '%';  $i('pct-l').textContent = lPct + '%';
+    $i('bar-w').style.width = wPct + '%';  $i('pct-w').textContent = wPct + '%';
+  }, 300);
+
+  // Work-on list
+  const unique = [...new Set(missedTopics)];
+  const box = $i('work-on-box'), ul = $i('work-on-list');
+  if (!unique.length) {
+    box.classList.add('hidden');
+  } else {
+    box.classList.remove('hidden');
+    ul.innerHTML = unique.map(t => `<li>${t.charAt(0).toUpperCase() + t.slice(1)}</li>`).join('');
+  }
+
+  // Verdict
+  const { vt, vp } = getVerdict(correct, played, sentOff);
+  $i('verdict-title').textContent = vt;
+  $i('verdict-text').textContent  = vp;
+
+  if (correct / played >= 0.8 && !sentOff) spawnConfetti();
+}
+
+function getVerdict(c, played, off) {
+  if (off) return {
+    vt:'🟥 Sent Off — Retrain Required',
+    vp:'Three security errors ended your shift early. Review each VAR explanation and speak with your line manager about a follow-up cybersecurity briefing before your next shift.'
+  };
+  const r = c / played;
+  if (r === 1) return {
+    vt:'🏆 Clean Sheet — Elite Performance!',
+    vp:'Flawless. Every threat identified, every legitimate request approved. Share this badge with your line manager as proof of completion. Fratton Park is safe in your hands.'
+  };
+  if (r >= 0.8) return {
+    vt:'⭐ Strong Match — Near Perfect!',
+    vp:'Excellent security awareness. Review the missed scenario above and remember: when in doubt, pause and escalate to your supervisor before acting.'
+  };
+  if (r >= 0.6) return {
+    vt:'⚠️ Improvement Needed',
+    vp:'You spotted several threats but missed others. Review the VAR explanations and discuss the missed scenarios with your team leader. Consider replaying before your next shift.'
+  };
+  return {
+    vt:'🚨 Cybersecurity Refresher Required',
+    vp:'Several serious threats went unidentified. Please request a full cybersecurity briefing from your line manager. Do not handle suspicious requests alone until further training is complete.'
+  };
+}
+
+/* ─────────────────────────────────────────────────────────
+   CONFETTI
+───────────────────────────────────────────────────────── */
+function spawnConfetti() {
+  const s = ['⭐','🏆','🎉','✨','🔵','⚪','🌟','💙'];
+  for (let i = 0; i < 24; i++) {
+    setTimeout(() => {
+      const el = document.createElement('span');
+      el.className = 'confetti-star';
+      el.textContent = s[i % s.length];
+      el.style.cssText = `left:${Math.random()*100}vw;top:-30px;font-size:${.8+Math.random()*1.3}rem;animation-duration:${2+Math.random()*2.5}s;animation-delay:${Math.random()*.5}s;`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 5200);
+    }, i * 50);
+  }
+}
+</script>
+</body>
+</html>
